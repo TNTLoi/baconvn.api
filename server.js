@@ -52,18 +52,31 @@ app.post('/api/card/submit', async (req, res) => {
       command: 'charging',
     });
 
-    const response = await fetch(CONFIG.CARD_API_URL, {
+      const response = await fetch(CONFIG.CARD_API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body,
     });
-    const data = await response.json();
-    return res.json({ ok: true, requestId: reqId, gateway: data });
+
+    const rawText = await response.text();
+    let data;
+    try {
+      data = JSON.parse(rawText);
+    } catch {
+      data = { raw: rawText };
+    }
+
+    if (!response.ok) {
+      console.error('CARD_API_HTTP_ERR:', response.status, rawText);
+      return res.status(response.status).json({ ok: false, status: response.status, data });
+    }
+
+    return res.json({ ok: true, requestId: reqId, data });
   } catch (err) {
-    return res.status(500).json({ ok: false, message: 'Lỗi gửi thẻ' });
+    console.error('CARD_SUBMIT_ERR:', err);
+    return res.status(500).json({ ok: false, message: err.message });
   }
 });
-
 app.post('/api/card/callback', (req, res) => {
   const payload = Object.keys(req.body || {}).length ? req.body : req.query;
   const { status, request_id, value, declared_value, callback_sign } = payload || {};
