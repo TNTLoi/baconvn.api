@@ -28,6 +28,15 @@ app.get('/', (req, res) => {
 app.post('/api/card/submit', async (req, res) => {
   try {
     const { telco, code, serial, amount, requestId } = req.body || {};
+        if (process.env.CARD_MOCK === '1') {
+      const reqId = String(requestId || Date.now());
+      return res.json({
+        ok: true,
+        mock: true,
+        requestId: reqId,
+        data: { status: 99, message: 'MOCK_PENDING' }
+      });
+    }
     if (!CONFIG.CARD_API_URL || !CONFIG.PARTNER_ID || !CONFIG.PARTNER_KEY) {
       return res.status(500).json({ ok: false, message: 'Chưa cấu hình API gạch thẻ trên server' });
     }
